@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Basit Şehir Oyunu</title>
+<style>
+  body { margin:0; background:#4caf50; overflow:hidden; }
+  canvas { background:#6fcf6f; display:block; margin:auto; }
+  .btns {
+    position:fixed; bottom:10px; left:50%; transform:translateX(-50%);
+  }
+  button {
+    font-size:18px; padding:10px; margin:3px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="900" height="500"></canvas>
+
+<div class="btns">
+  <button onclick="keys.up=true">⬆️</button><br>
+  <button onclick="keys.left=true">⬅️</button>
+  <button onclick="keys.down=true">⬇️</button>
+  <button onclick="keys.right=true">➡️</button>
+</div>
+
+<script>
+const c = document.getElementById("game");
+const ctx = c.getContext("2d");
+
+const keys = {up:false,down:false,left:false,right:false};
+
+// PLAYER
+let player = {x:450,y:250,size:20,vy:0,jumping:false};
+
+// NPC
+let npcs = Array.from({length:8},()=>({
+  x:Math.random()*900,y:Math.random()*500,
+  vx:(Math.random()*2-1),vy:(Math.random()*2-1)
+}));
+
+// CATS
+let cats = Array.from({length:6},()=>({
+  x:Math.random()*900,y:Math.random()*500,
+  vx:(Math.random()*2-1),vy:(Math.random()*2-1)
+}));
+
+// POLICE CARS
+let police = Array.from({length:3},(_,i)=>({
+  x:0,y:100+i*120,speed:2+Math.random()*2
+}));
+
+// TRAFFIC LIGHT
+let light = {x:430,y:0,state:"green",timer:0};
+
+function update(){
+  // PLAYER MOVE
+  if(keys.left) player.x-=3;
+  if(keys.right) player.x+=3;
+  if(keys.up && !player.jumping){
+    player.vy=-8; player.jumping=true; player.size=26;
+  }
+
+  player.vy+=0.5;
+  player.y+=player.vy;
+  if(player.y>250){
+    player.y=250; player.vy=0; player.jumping=false; player.size=20;
+  }
+
+  // NPC MOVE
+  npcs.forEach(n=>{
+    n.x+=n.vx; n.y+=n.vy;
+    if(Math.random()<0.02){ n.vx=Math.random()*2-1; n.vy=Math.random()*2-1; }
+  });
+
+  // CAT MOVE
+  cats.forEach(ca=>{
+    ca.x+=ca.vx; ca.y+=ca.vy;
+    if(Math.random()<0.03){ ca.vx=Math.random()*2-1; ca.vy=Math.random()*2-1; }
+  });
+
+  // POLICE MOVE
+  police.forEach(p=>{
+    if(light.state==="green") p.x+=p.speed;
+    if(p.x>900) p.x=-60;
+  });
+
+  // TRAFFIC LIGHT LOGIC
+  light.timer++;
+  if(light.timer>180){
+    light.state = light.state==="green"?"red":"green";
+    light.timer=0;
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,900,500);
+
+  // ROADS
+  ctx.fillStyle="#555";
+  ctx.fillRect(0,220,900,60);
+
+  // TRAFFIC LIGHT
+  ctx.fillStyle=light.state==="green"?"green":"red";
+  ctx.fillRect(light.x,200,40,20);
+
+  // PLAYER
+  ctx.fillStyle="yellow";
+  ctx.fillRect(player.x,player.y,player.size,player.size);
+
+  // NPC
+  ctx.fillStyle="blue";
+  npcs.forEach(n=>ctx.fillRect(n.x,n.y,15,15));
+
+  // CATS
+  ctx.fillStyle="red";
+  cats.forEach(ca=>ctx.fillRect(ca.x,ca.y,10,10));
+
+  // POLICE
+  ctx.fillStyle="white";
+  police.forEach(p=>ctx.fillRect(p.x,p.y,40,20));
+}
+
+function loop(){
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// BUTTON RELEASE
+document.body.addEventListener("touchend",()=> {
+  keys.up=keys.down=keys.left=keys.right=false;
+});
+</script>
+</body>
+</html>
